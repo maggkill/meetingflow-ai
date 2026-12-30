@@ -19,8 +19,15 @@ except Exception:
     key = os.getenv("GROQ_API_KEY")
 model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 
+def choose_model(client):
+    ids = {m.id for m in client.models.list().data}
+    for candidate in (model, "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3-32b", "llama-3.1-8b-instant", "meta-llama/llama-4-scout-17b-16e-instruct"):
+        if candidate in ids:
+            return candidate
+    raise ValueError("Нет поддерживаемой языковой модели")
+
 def call(client, instruction, payload):
-    response = client.chat.completions.create(model=model, temperature=0.1, response_format={"type":"json_object"}, messages=[{"role":"system","content":instruction},{"role":"user","content":json.dumps(payload,ensure_ascii=False)}])
+    response = client.chat.completions.create(model=choose_model(client), temperature=0.1, response_format={"type":"json_object"}, messages=[{"role":"system","content":instruction},{"role":"user","content":json.dumps(payload,ensure_ascii=False)}])
     return json.loads(response.choices[0].message.content)
 
 def analyze(client, transcript):
@@ -72,7 +79,7 @@ with st.sidebar:
             client=Groq(api_key=key,timeout=30,max_retries=1)
             ids={m.id for m in client.models.list().data}
             st.success("Подключение установлено")
-            st.write("LLM доступна:",model in ids)
+            st.write("LLM доступна:",choose_model(client))
             st.write("Whisper доступен:","whisper-large-v3-turbo" in ids)
         except Exception as e:
             st.error(f"Ошибка подключения: {type(e).__name__}")
