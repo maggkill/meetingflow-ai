@@ -113,13 +113,14 @@ with st.sidebar:
 left,right=st.columns([1,1.3])
 with left:
     st.subheader("Новая встреча")
-    mode=st.radio("Источник",["Текст","Файл TXT","Аудиозапись"],horizontal=True)
+    mode=st.radio("Источник",["Текст","Документ","Аудиозапись"],horizontal=True)
     raw=""
     uploaded=None
     if mode=="Текст":
         raw=st.text_area("Расшифровка",height=240,max_chars=30000)
-    elif mode=="Файл TXT":
-        uploaded=st.file_uploader("Текстовый файл",type=["txt"])
+    elif mode=="Документ":
+        uploaded=st.file_uploader("Документ TXT или Word",type=["txt","docx"])
+        st.caption("Поддерживаются текстовые документы и таблицы Word (.docx).")
     else:
         uploaded=st.file_uploader("Аудиофайл",type=["mp3","wav","m4a","ogg","flac","webm","mp4"])
     if st.button("Обработать встречу",type="primary",disabled=not key):
@@ -130,8 +131,16 @@ with left:
         phase="Подготовка входа"
         try:
             client=Groq(api_key=key,timeout=90,max_retries=1)
-            if mode=="Файл TXT" and uploaded:
-                raw=uploaded.getvalue().decode("utf-8-sig")
+            if mode=="Документ" and uploaded:
+                if uploaded.name.lower().endswith(".docx"):
+                    doc=Document(BytesIO(uploaded.getvalue()))
+                    parts=[p.text for p in doc.paragraphs]
+                    for table in doc.tables:
+                        for row in table.rows:
+                            parts.append(" | ".join(cell.text for cell in row.cells))
+                    raw="\n".join(parts)
+                else:
+                    raw=uploaded.getvalue().decode("utf-8-sig")
             if mode=="Аудиозапись" and uploaded:
                 if not uploaded.size or uploaded.size>25*1024*1024:
                     raise ValueError("Недопустимый размер файла")
