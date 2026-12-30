@@ -46,13 +46,15 @@ h1,h2,h3 {letter-spacing: -0.035em;}
 .mf-checks span:nth-child(3),.mf-output b:nth-child(3){animation-delay:.6s}
 @keyframes mf-reveal{from{opacity:.25;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.mf-phase *{animation:none!important}}
-</style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
+ .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
 
 def show_phase(slot, progress, label, mode):
+    import math
     percent, _ = label
-    graphic = '<div class="mf-wave">' + '<i></i>'*12 + '</div>' if mode=="Аудиозапись" else '<div class="mf-paper"><b></b><b></b><b></b><b></b><em></em></div>'
-    slot.markdown(f'<div class="mf-phase" style="justify-content:center;padding:12px;min-height:96px">{graphic}</div>',unsafe_allow_html=True)
-    progress.progress(percent,text=f"{percent}%")
+    width = 600 * percent / 100
+    def wave(phase):
+        return " ".join(("M" if x==0 else "L")+f"{x},{24+10*math.sin(x/22+phase):.2f}" for x in range(0,801,2))
+    slot.markdown(f'''<div style="margin:12px 0"><div style="text-align:right;color:#7157d9;font-size:13px;font-weight:600">{percent}%</div><svg viewBox="0 0 600 48" width="100%" aria-label="Прогресс {percent}%"><defs><clipPath id="mf-fill"><rect width="{width}" height="48"/></clipPath></defs><rect y="21" width="600" height="6" rx="3" fill="#e7e2f5"/><rect y="21" width="{width}" height="6" rx="3" fill="#7157d9"/><g clip-path="url(#mf-fill)"><g class="mf-helix"><path d="{wave(0)}" fill="none" stroke="#9276df" stroke-width="2" opacity=".8"/><path d="{wave(math.pi/2)}" fill="none" stroke="#b6a3ee" stroke-width="2" opacity=".8"/></g></g></svg></div>''',unsafe_allow_html=True)
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -145,7 +147,7 @@ with left:
         uploaded=st.file_uploader("Аудиофайл",type=["mp3","wav","m4a","ogg","flac","webm","mp4"])
     if st.button("Обработать встречу",type="primary",disabled=not key):
         animation=st.empty()
-        progress=st.progress(5,text="5%")
+        progress=st.empty()
         notify=lambda label: show_phase(animation,progress,label,mode)
         notify((5,"Читаем входные данные"))
         stages=[]
@@ -190,8 +192,9 @@ with left:
             notify((95,"Формируем протокол"))
             stages.append("Выбор маршрута")
             st.session_state.history.insert(0,{"result":r,"route":route,"stages":stages,"time":datetime.datetime.now().isoformat(timespec="seconds"),"transcript":raw})
+            notify((100,""))
             animation.empty()
-            progress.progress(100,text="100%")
+            progress.empty()
         except Exception as e:
             animation.empty()
             progress.empty()
