@@ -46,7 +46,7 @@ h1,h2,h3 {letter-spacing: -0.035em;}
 .mf-checks span:nth-child(3),.mf-output b:nth-child(3){animation-delay:.6s}
 @keyframes mf-reveal{from{opacity:.25;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.mf-phase *{animation:none!important}}
- .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
+ .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} [data-testid="stFileUploaderDropzone"]{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;} .mf-hero{text-align:center;} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
 
 def show_phase(slot, progress, label, mode):
     import math
@@ -136,20 +136,21 @@ with st.sidebar:
         except Exception as e:
             st.error(f"Ошибка подключения: {type(e).__name__}")
 
-left,right=st.columns([1,1.3])
-with left:
+jump_to_result=False
+_, center, _ = st.columns([1,4,1])
+with center:
     st.subheader("Новая встреча")
     mode=st.radio("Источник",["Текст","Документ","Аудиозапись"],horizontal=True)
     raw=""
     uploaded=None
     if mode=="Текст":
-        raw=st.text_area("Расшифровка",height=240,max_chars=30000)
+        raw=st.text_area("Расшифровка",height=300,max_chars=30000)
     elif mode=="Документ":
         uploaded=st.file_uploader("Документ TXT или Word",type=["txt","docx"])
         st.caption("Поддерживаются текстовые документы и таблицы Word (.docx).")
     else:
         uploaded=st.file_uploader("Аудиофайл",type=["mp3","wav","m4a","ogg","flac","webm","mp4"])
-    if st.button("Обработать встречу",type="primary",disabled=not key):
+    if st.button("Обработать встречу",type="primary",disabled=not key,use_container_width=True):
         animation=st.empty()
         progress=st.empty()
         notify=lambda label: show_phase(animation,progress,label,mode)
@@ -196,6 +197,8 @@ with left:
             notify((95,"Формируем протокол"))
             stages.append("Выбор маршрута")
             st.session_state.history.insert(0,{"result":r,"route":route,"stages":stages,"time":datetime.datetime.now().isoformat(timespec="seconds"),"transcript":raw})
+            st.session_state["meeting_index"]=0
+            jump_to_result=True
             notify((100,""))
             animation.empty()
             progress.empty()
@@ -210,10 +213,11 @@ with left:
                     detail = detail.get("message", "")
                 if isinstance(detail, str):
                     st.write(detail.replace(key, "[скрыто]")[:1000])
-with right:
+st.markdown('<div id="meeting-result" style="scroll-margin-top:80px"></div>',unsafe_allow_html=True)
+with st.container():
     st.subheader("Результат")
     if st.session_state.history:
-        index=st.selectbox("История встреч",range(len(st.session_state.history)),format_func=lambda i: st.session_state.history[i]["time"]+" · "+st.session_state.history[i]["result"]["title"])
+        index=st.selectbox("История встреч",range(len(st.session_state.history)),key="meeting_index",format_func=lambda i: st.session_state.history[i]["time"]+" · "+st.session_state.history[i]["result"]["title"])
         item=st.session_state.history[index]
         r=item["result"]
         if item["route"]=="Протокол готов":
@@ -245,4 +249,9 @@ with right:
         st.download_button("Скачать задачи CSV",export_csv(r),"tasks.csv")
         st.download_button("Скачать результат JSON",json.dumps(item,ensure_ascii=False,indent=2),"result.json")
     else:
-        st.markdown('<div class="mf-empty"><div style="font-size:36px">✧</div><h3>Ваша встреча — в одном месте</h3><p>Добавьте запись или текст слева. Здесь появятся решения, задачи и готовый протокол.</p></div>',unsafe_allow_html=True)
+        st.markdown('<div class="mf-empty"><div style="font-size:36px">✧</div><h3>Ваша встреча — в одном месте</h3><p>Добавьте запись или текст выше. Здесь появятся решения, задачи и готовый протокол.</p></div>',unsafe_allow_html=True)
+
+
+if jump_to_result:
+    import streamlit.components.v1 as components
+    components.html("""<script>try { const doc=window.parent.document; const target=doc.getElementById('meeting-result'); if(target) target.scrollIntoView({behavior:window.parent.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}); } catch(e) {} </script>""",height=0,width=0)
