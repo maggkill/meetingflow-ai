@@ -8,7 +8,7 @@ import io
 import datetime
 import os
 
-st.set_page_config(page_title="MeetingFlow AI", page_icon="🎙️", layout="wide")
+st.set_page_config(page_title="MeetingFlow AI", page_icon="🎙️", layout="wide",initial_sidebar_state="collapsed")
 st.markdown("""<style>
 .stApp {background: #f7f8fc;}
 [data-testid="stSidebar"] {background: #ffffff; border-right: 1px solid #e8e8f0;}
@@ -46,7 +46,7 @@ h1,h2,h3 {letter-spacing: -0.035em;}
 .mf-checks span:nth-child(3),.mf-output b:nth-child(3){animation-delay:.6s}
 @keyframes mf-reveal{from{opacity:.25;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.mf-phase *{animation:none!important}}
- .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} [data-testid="stFileUploaderDropzone"]{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;} .mf-hero{text-align:center;} html {font-size:18px;} .stApp p,.stApp label,.stApp li{font-size:1rem;} .stApp textarea{font-size:1.05rem;} .mf-hero h1{font-size:52px;} .mf-hero p{font-size:1.12rem;} .st-key-export_panel{background:white;border-radius:16px;} [data-testid="stColumn"]:has(.st-key-export_panel){position:sticky;top:80px;align-self:flex-start;} @media(max-width:768px){[data-testid="stColumn"]:has(.st-key-export_panel){position:static;}} .block-container{padding-top:1.5rem!important;padding-bottom:2rem;} .mf-hero{max-width:860px;margin:0 auto 12px;padding:12px 0;background:none;border:0;border-radius:0;text-align:center;} .mf-hero h1{font-size:34px;margin:0 0 4px;line-height:1.15;} .mf-hero p{font-size:.9rem;} .mf-hero .mf-kicker{display:none;} [data-testid="stFileUploaderDropzone"]{min-height:145px;} [data-testid="stHeader"]{background:transparent;} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
+ .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} [data-testid="stFileUploaderDropzone"]{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;} .mf-hero{text-align:center;} html {font-size:18px;} .stApp p,.stApp label,.stApp li{font-size:1rem;} .stApp textarea{font-size:1.05rem;} .mf-hero h1{font-size:52px;} .mf-hero p{font-size:1.12rem;} .st-key-export_panel{background:white;border-radius:16px;} [data-testid="stColumn"]:has(.st-key-export_panel){position:sticky;top:80px;align-self:flex-start;} @media(max-width:768px){[data-testid="stColumn"]:has(.st-key-export_panel){position:static;}} .block-container{padding-top:1.5rem!important;padding-bottom:2rem;} .mf-hero{max-width:860px;margin:0 auto 12px;padding:12px 0;background:none;border:0;border-radius:0;text-align:center;} .mf-hero h1{font-size:34px;margin:0 0 4px;line-height:1.15;} .mf-hero p{font-size:.9rem;} .mf-hero .mf-kicker{display:none;} [data-testid="stFileUploaderDropzone"]{min-height:145px;} [data-testid="stHeader"]{background:transparent;} [data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="stSidebarCollapseButton"],[data-testid="stToolbar"],#MainMenu,footer{display:none!important;} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
 
 def show_phase(slot, progress, label, mode):
     import math
@@ -120,25 +120,10 @@ def export_csv(r):
         w.writerow([("'" + v if v.startswith(("=","+","-","@","\t","\r")) else v) for v in (t["task"],t["owner"],t["deadline"],t["evidence"])])
     return b.getvalue().encode("utf-8-sig")
 
-with st.sidebar:
-    st.header("Рабочее пространство")
-    st.write("Groq · Whisper · LLM")
-    st.write("API настроен" if key else "API не настроен")
-    st.caption("Используйте только записи, на обработку которых получено согласие. Данные передаются Groq.")
-    st.caption("История сохраняется только в текущей сессии.")
-    if st.button("Проверить API",disabled=not key):
-        try:
-            client=Groq(api_key=key,timeout=30,max_retries=1)
-            ids={m.id for m in client.models.list().data}
-            st.success("Подключение установлено")
-            st.write("LLM доступна:",choose_model(client))
-            st.write("Whisper доступен:","whisper-large-v3-turbo" in ids)
-        except Exception as e:
-            st.error(f"Ошибка подключения: {type(e).__name__}")
-
 jump_to_result=False
 _, center, _ = st.columns([1,4,1])
 with center:
+    st.caption("Используйте записи с согласия участников. Данные передаются Groq; история хранится в текущей сессии.")
     mode=st.radio("Источник",["Текст","Документ","Аудиозапись"],horizontal=True,label_visibility="collapsed")
     raw=""
     uploaded=None
