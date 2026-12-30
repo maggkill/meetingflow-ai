@@ -58,7 +58,7 @@ h1,h2,h3 {letter-spacing: -0.035em;}
 .mf-brand svg{width:42px;height:34px;flex-shrink:0;}
 @media(max-width:1000px){.mf-decor{display:none;}}
 @media(prefers-reduced-motion:reduce){.mf-decor .mf-drift{animation:none;}}
-</style><div class="mf-decor" aria-hidden="true"><svg viewBox="0 0 220 650" preserveAspectRatio="xMidYMid slice" class="mf-left"><g class="mf-drift"><path d="M-50 30 C220 110,-90 210,105 300 S-65 490,180 620"/><path d="M-65 65 C180 145,-60 235,130 330 S-30 510,205 650"/><path d="M-80 100 C140 180,-30 260,155 360 S5 530,230 680" opacity=".55"/></g></svg><svg viewBox="0 0 220 650" preserveAspectRatio="xMidYMid slice" class="mf-right"><g class="mf-drift"><path d="M-50 30 C220 110,-90 210,105 300 S-65 490,180 620"/><path d="M-65 65 C180 145,-60 235,130 330 S-30 510,205 650"/><path d="M-80 100 C140 180,-30 260,155 360 S5 530,230 680" opacity=".55"/></g></svg></div><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><div class="mf-brand"><svg viewBox="0 0 44 34" aria-hidden="true"><path d="M2 17 C9 17 10 3 17 3 S28 31 35 25 S40 17 42 17" fill="none" stroke="#7157d9" stroke-width="2.6" stroke-linecap="round"/><path d="M2 17 C9 17 10 31 17 31 S28 3 35 9 S40 17 42 17" fill="none" stroke="#b09aeb" stroke-width="2.6" stroke-linecap="round"/></svg><h1>MeetingFlow AI</h1></div><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
+.st-key-result_shell{background:#ffffff!important;border:1px solid #ded9ed!important;border-radius:22px!important;padding:clamp(16px,2.5vw,32px)!important;box-shadow:0 10px 40px #51407c0b;position:relative;z-index:2;}.st-key-result_shell p{line-height:1.65;}.mf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:16px;overflow:hidden;background:linear-gradient(115deg,#6550bd,#8064d7);color:white;margin:10px 0 20px;}.mf-stats>div{padding:18px 12px;text-align:center;display:flex;flex-direction:column;gap:4px;}.mf-stats>div+div{border-left:1px solid #ffffff40;}.mf-stats span{font-size:clamp(12px,1.3vw,17px);font-weight:500;color:#f6f1ff;}.mf-stats strong{font-size:clamp(28px,3vw,44px);line-height:1.2;font-weight:700;color:white;}.st-key-result_shell [data-testid="stTabs"] button{font-weight:600;} </style><div class="mf-decor" aria-hidden="true"><svg viewBox="0 0 220 650" preserveAspectRatio="xMidYMid slice" class="mf-left"><g class="mf-drift"><path d="M-50 30 C220 110,-90 210,105 300 S-65 490,180 620"/><path d="M-65 65 C180 145,-60 235,130 330 S-30 510,205 650"/><path d="M-80 100 C140 180,-30 260,155 360 S5 530,230 680" opacity=".55"/></g></svg><svg viewBox="0 0 220 650" preserveAspectRatio="xMidYMid slice" class="mf-right"><g class="mf-drift"><path d="M-50 30 C220 110,-90 210,105 300 S-65 490,180 620"/><path d="M-65 65 C180 145,-60 235,130 330 S-30 510,205 650"/><path d="M-80 100 C140 180,-30 260,155 360 S5 530,230 680" opacity=".55"/></g></svg></div><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><div class="mf-brand"><svg viewBox="0 0 44 34" aria-hidden="true"><path d="M2 17 C9 17 10 3 17 3 S28 31 35 25 S40 17 42 17" fill="none" stroke="#7157d9" stroke-width="2.6" stroke-linecap="round"/><path d="M2 17 C9 17 10 31 17 31 S28 3 35 9 S40 17 42 17" fill="none" stroke="#b09aeb" stroke-width="2.6" stroke-linecap="round"/></svg><h1>MeetingFlow AI</h1></div><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
 
 def show_phase(slot, progress, label, mode):
     import math
@@ -210,7 +210,7 @@ with center:
                 if isinstance(detail, str):
                     st.write(detail.replace(key, "[скрыто]")[:1000])
 st.markdown('<div id="meeting-result" style="scroll-margin-top:80px"></div>',unsafe_allow_html=True)
-with st.container():
+with st.container(key="result_shell",border=True):
     st.subheader("Результат")
     if st.session_state.history:
         index=st.selectbox("История встреч",range(len(st.session_state.history)),key="meeting_index",format_func=lambda i: st.session_state.history[i]["time"]+" · "+st.session_state.history[i]["result"]["title"])
@@ -223,10 +223,7 @@ with st.container():
             else:
                 st.warning(item["route"])
             st.caption(" → ".join(item["stages"]))
-            m1,m2,m3=st.columns(3)
-            m1.metric("Задачи",len(r["tasks"]))
-            m2.metric("Решения",len(r["decisions"]))
-            m3.metric("Уточнения",len(r["questions"]))
+            st.markdown(f'''<div class="mf-stats"><div><span>Задачи</span><strong>{len(r["tasks"])}</strong></div><div><span>Решения</span><strong>{len(r["decisions"])}</strong></div><div><span>Уточнения</span><strong>{len(r["questions"])}</strong></div></div>''',unsafe_allow_html=True)
             st.header(r["title"])
             st.write(r["summary"])
             a,b,c=st.tabs(["Задачи","Решения и уточнения","Исходный текст"])
