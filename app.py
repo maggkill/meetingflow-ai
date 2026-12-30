@@ -98,6 +98,7 @@ with left:
         uploaded=st.file_uploader("Аудиофайл",type=["mp3","wav","m4a","ogg","flac","webm","mp4"])
     if st.button("Обработать встречу",type="primary",disabled=not key):
         stages=[]
+        phase="Подготовка входа"
         try:
             client=Groq(api_key=key,timeout=90,max_retries=1)
             if mode=="Файл TXT" and uploaded:
@@ -105,6 +106,7 @@ with left:
             if mode=="Аудиозапись" and uploaded:
                 if not uploaded.size or uploaded.size>25*1024*1024:
                     raise ValueError("Недопустимый размер файла")
+                phase="Whisper: распознавание аудио"
                 with st.spinner("Whisper распознаёт речь"):
                     raw=client.audio.transcriptions.create(file=(uploaded.name,uploaded.getvalue()),model="whisper-large-v3-turbo").text
                 stages.append("Распознавание речи")
@@ -114,6 +116,7 @@ with left:
                 r={"title":"Требуется уточнение","summary":"Недостаточный или слишком большой вход.","decisions":[],"tasks":[],"questions":["Добавьте расшифровку длиной от 30 до 30000 символов."]}
                 route="Уточнение входа"
             else:
+                phase="LLM: анализ и проверка"
                 with st.spinner("Анализ и независимая проверка черновика"):
                     r=analyze(client,raw)
                 stages.extend(["ИИ-анализ","ИИ-проверка","Валидация структуры"])
@@ -128,7 +131,14 @@ with left:
             stages.append("Выбор маршрута")
             st.session_state.history.insert(0,{"result":r,"route":route,"stages":stages,"time":datetime.datetime.now().isoformat(timespec="seconds"),"transcript":raw})
         except Exception as e:
-            st.error(f"Обработка остановлена: {type(e).__name__}. Проверьте формат файла, доступность модели и лимиты API.")
+            st.error(f"Этап: {phase}. Ошибка: {type(e).__name__}")
+            detail = getattr(e, "body", None)
+            if isinstance(detail, dict):
+                detail = detail.get("error", detail)
+                if isinstance(detail, dict):
+                    detail = detail.get("message", "")
+                if isinstance(detail, str):
+                    st.write(detail.replace(key, "[скрыто]")[:1000])
 with right:
     st.subheader("Результат")
     if st.session_state.history:
