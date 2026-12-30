@@ -29,11 +29,40 @@ h1,h2,h3 {letter-spacing: -0.035em;}
 .mf-wave i:nth-child(2n) {animation-delay:.2s;} .mf-wave i:nth-child(3n) {animation-delay:.4s;}
 @media(prefers-reduced-motion:reduce){.mf-wave i{animation:none;} .stButton button{transition:none;}}
 .mf-empty {background:white; border:1px dashed #d9d5e9; border-radius:20px; padding:44px 24px; text-align:center; color:#68667c;}
+.mf-phase{display:flex;align-items:center;gap:18px;padding:18px;background:white;border:1px solid #e6e2f5;border-radius:18px;margin:8px 0;}
+.mf-phase-visual{min-width:100px;display:flex;justify-content:center;align-items:center;}
+.mf-phase p{font-size:13px;color:#67677e;margin:5px 0 0;}
+.mf-paper{position:relative;width:65px;height:76px;border:1px solid #c8b9ef;border-radius:8px;padding:12px 9px;overflow:hidden;}
+.mf-paper b{display:block;height:4px;background:#d4c9f3;margin:7px 0;border-radius:4px;}
+.mf-paper em{position:absolute;left:0;right:0;height:12px;background:#a58bea55;border-bottom:2px solid #7955d8;animation:mf-scan 1.6s ease-in-out infinite alternate;}
+@keyframes mf-scan{from{top:0}to{top:64px}}
+.mf-nodes circle{animation:mf-pulse 1.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center;}
+.mf-nodes circle:nth-child(2n){animation-delay:.4s}
+@keyframes mf-pulse{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}
+.mf-checks,.mf-output{display:flex;flex-direction:column;gap:5px;width:75px;}
+.mf-checks span,.mf-output b{display:block;background:#f0ebff;border-radius:6px;color:#7157d9;text-align:center;animation:mf-reveal 1.5s infinite alternate;}
+.mf-output b{height:16px;border-left:4px solid #9d85e5;}
+.mf-checks span:nth-child(2),.mf-output b:nth-child(2){animation-delay:.3s}
+.mf-checks span:nth-child(3),.mf-output b:nth-child(3){animation-delay:.6s}
+@keyframes mf-reveal{from{opacity:.25;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.mf-phase *{animation:none!important}}
 </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
 
 def show_phase(slot, progress, label):
-    slot.markdown('<div class="mf-wave">' + '<i></i>'*12 + '</div>',unsafe_allow_html=True)
-    progress.progress(label[0],text=label[1])
+    percent, title = label
+    visuals = {
+        20: ("wave", "Whisper", "Преобразуем звуковую дорожку в текст", '<div class="mf-wave">' + '<i></i>'*12 + '</div>'),
+        32: ("scan", "Подготовка текста", "Удаляем лишние пробелы и проверяем объём данных", '<div class="mf-paper"><b></b><b></b><b></b><b></b><em></em></div>'),
+        40: ("network", "Языковая модель", "Извлекаем решения, поручения, ответственных и сроки", '<svg viewBox="0 0 160 70" width="160" height="70"><g stroke="#b6a5ed" stroke-width="2"><path d="M20 15 L80 35 L140 15 M20 55 L80 35 L140 55 M80 35 V8 M80 35 V62" fill="none"/></g><g fill="#8b70df" class="mf-nodes"><circle cx="20" cy="15" r="6"/><circle cx="20" cy="55" r="6"/><circle cx="80" cy="8" r="5"/><circle cx="80" cy="35" r="10"/><circle cx="80" cy="62" r="5"/><circle cx="140" cy="15" r="6"/><circle cx="140" cy="55" r="6"/></g></svg>'),
+        70: ("verify", "Повторный запрос к ИИ", "Сопоставляем черновик с исходной расшифровкой", '<div class="mf-checks"><span>✓</span><span>✓</span><span>✓</span></div>'),
+        88: ("validate", "Программная валидация", "Проверяем структуру, цитаты и обязательные поля", '<div class="mf-checks"><span>✓</span><span>✓</span><span>✓</span></div>'),
+        95: ("output", "Формирование результата", "Выбираем маршрут и сохраняем протокол в истории", '<div class="mf-output"><b></b><b></b><b></b></div>'),
+        5: ("scan", "Подготовка файла", "Читаем входные данные", '<div class="mf-paper"><b></b><b></b><b></b><em></em></div>')
+    }
+    kind, heading, detail, graphic = visuals[percent]
+    slot.markdown(f'<div class="mf-phase"><div class="mf-phase-visual">{graphic}</div><div><div class="mf-kicker">В ПРОЦЕССЕ · {heading}</div><strong>{title}</strong><p>{detail}</p></div></div>',unsafe_allow_html=True)
+    progress.progress(percent,text=title)
+
 if "history" not in st.session_state:
     st.session_state.history = []
 try:
@@ -127,6 +156,7 @@ with left:
         animation=st.empty()
         progress=st.progress(5,text="Подготовка входных данных")
         notify=lambda label: show_phase(animation,progress,label)
+        notify((5,"Читаем входные данные"))
         stages=[]
         phase="Подготовка входа"
         try:
