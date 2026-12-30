@@ -46,7 +46,7 @@ h1,h2,h3 {letter-spacing: -0.035em;}
 .mf-checks span:nth-child(3),.mf-output b:nth-child(3){animation-delay:.6s}
 @keyframes mf-reveal{from{opacity:.25;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.mf-phase *{animation:none!important}}
- .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} [data-testid="stFileUploaderDropzone"]{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;} .mf-hero{text-align:center;} html {font-size:18px;} .stApp p,.stApp label,.stApp li{font-size:1rem;} .stApp textarea{font-size:1.05rem;} .mf-hero h1{font-size:52px;} .mf-hero p{font-size:1.12rem;} .st-key-export_panel{background:white;border-radius:16px;} [data-testid="stColumn"]:has(.st-key-export_panel){position:sticky;top:80px;align-self:flex-start;} @media(max-width:768px){[data-testid="stColumn"]:has(.st-key-export_panel){position:static;}} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
+ .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} [data-testid="stFileUploaderDropzone"]{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;} .mf-hero{text-align:center;} html {font-size:18px;} .stApp p,.stApp label,.stApp li{font-size:1rem;} .stApp textarea{font-size:1.05rem;} .mf-hero h1{font-size:52px;} .mf-hero p{font-size:1.12rem;} .st-key-export_panel{background:white;border-radius:16px;} [data-testid="stColumn"]:has(.st-key-export_panel){position:sticky;top:80px;align-self:flex-start;} @media(max-width:768px){[data-testid="stColumn"]:has(.st-key-export_panel){position:static;}} .block-container{padding-top:1.5rem!important;padding-bottom:2rem;} .mf-hero{max-width:860px;margin:0 auto 12px;padding:12px 0;background:none;border:0;border-radius:0;text-align:center;} .mf-hero h1{font-size:34px;margin:0 0 4px;line-height:1.15;} .mf-hero p{font-size:.9rem;} .mf-hero .mf-kicker{display:none;} [data-testid="stFileUploaderDropzone"]{min-height:145px;} [data-testid="stHeader"]{background:transparent;} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
 
 def show_phase(slot, progress, label, mode):
     import math
@@ -139,12 +139,11 @@ with st.sidebar:
 jump_to_result=False
 _, center, _ = st.columns([1,4,1])
 with center:
-    st.subheader("Новая встреча")
-    mode=st.radio("Источник",["Текст","Документ","Аудиозапись"],horizontal=True)
+    mode=st.radio("Источник",["Текст","Документ","Аудиозапись"],horizontal=True,label_visibility="collapsed")
     raw=""
     uploaded=None
     if mode=="Текст":
-        raw=st.text_area("Расшифровка",height=300,max_chars=30000)
+        raw=st.text_area("Расшифровка",height=240,max_chars=30000)
     elif mode=="Документ":
         uploaded=st.file_uploader("Документ TXT или Word",type=["txt","docx"])
         st.caption("Поддерживаются текстовые документы и таблицы Word (.docx).")
