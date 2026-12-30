@@ -46,7 +46,7 @@ h1,h2,h3 {letter-spacing: -0.035em;}
 .mf-checks span:nth-child(3),.mf-output b:nth-child(3){animation-delay:.6s}
 @keyframes mf-reveal{from{opacity:.25;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.mf-phase *{animation:none!important}}
- .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} [data-testid="stFileUploaderDropzone"]{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;} .mf-hero{text-align:center;} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
+ .mf-helix{animation:mf-travel 2s linear infinite;} @keyframes mf-travel{from{transform:translateX(0)}to{transform:translateX(-138.23px)}} @media(prefers-reduced-motion:reduce){.mf-helix{animation:none}} [data-testid="stFileUploaderDropzone"]{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;} .mf-hero{text-align:center;} html {font-size:18px;} .stApp p,.stApp label,.stApp li{font-size:1rem;} .stApp textarea{font-size:1.05rem;} .mf-hero h1{font-size:52px;} .mf-hero p{font-size:1.12rem;} .st-key-export_panel{background:white;border-radius:16px;} [data-testid="stColumn"]:has(.st-key-export_panel){position:sticky;top:80px;align-self:flex-start;} @media(max-width:768px){[data-testid="stColumn"]:has(.st-key-export_panel){position:static;}} </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
 
 def show_phase(slot, progress, label, mode):
     import math
@@ -220,34 +220,40 @@ with st.container():
         index=st.selectbox("История встреч",range(len(st.session_state.history)),key="meeting_index",format_func=lambda i: st.session_state.history[i]["time"]+" · "+st.session_state.history[i]["result"]["title"])
         item=st.session_state.history[index]
         r=item["result"]
-        if item["route"]=="Протокол готов":
-            st.success(item["route"])
-        else:
-            st.warning(item["route"])
-        st.caption(" → ".join(item["stages"]))
-        m1,m2,m3=st.columns(3)
-        m1.metric("Задачи",len(r["tasks"]))
-        m2.metric("Решения",len(r["decisions"]))
-        m3.metric("Уточнения",len(r["questions"]))
-        st.header(r["title"])
-        st.write(r["summary"])
-        a,b,c=st.tabs(["Задачи","Решения и уточнения","Исходный текст"])
-        with a:
-            for t in r["tasks"]:
-                with st.container(border=True):
-                    st.write(t["task"])
-                    st.caption(f'Ответственный: {t["owner"] or "Не указан"} · Срок: {t["deadline"] or "Не указан"}')
-                    st.write(t["evidence"] or "Цитата не подтверждена")
-        with b:
-            for x in r["decisions"]:
-                st.write("• "+x)
-            for x in r["questions"]:
-                st.warning(x)
-        with c:
-            st.text(item["transcript"])
-        st.download_button("Скачать протокол DOCX",export_doc(r),"meeting.docx")
-        st.download_button("Скачать задачи CSV",export_csv(r),"tasks.csv")
-        st.download_button("Скачать результат JSON",json.dumps(item,ensure_ascii=False,indent=2),"result.json")
+        result_body, export_panel = st.columns([3,1])
+        with result_body:
+            if item["route"]=="Протокол готов":
+                st.success(item["route"])
+            else:
+                st.warning(item["route"])
+            st.caption(" → ".join(item["stages"]))
+            m1,m2,m3=st.columns(3)
+            m1.metric("Задачи",len(r["tasks"]))
+            m2.metric("Решения",len(r["decisions"]))
+            m3.metric("Уточнения",len(r["questions"]))
+            st.header(r["title"])
+            st.write(r["summary"])
+            a,b,c=st.tabs(["Задачи","Решения и уточнения","Исходный текст"])
+            with a:
+                for t in r["tasks"]:
+                    with st.container(border=True):
+                        st.write(t["task"])
+                        st.caption(f'Ответственный: {t["owner"] or "Не указан"} · Срок: {t["deadline"] or "Не указан"}')
+                        st.write(t["evidence"] or "Цитата не подтверждена")
+            with b:
+                for x in r["decisions"]:
+                    st.write("• "+x)
+                for x in r["questions"]:
+                    st.warning(x)
+            with c:
+                st.text(item["transcript"])
+        with export_panel:
+            with st.container(key="export_panel",border=True):
+                st.subheader("Скачать")
+                st.caption("Экспорт выбранного протокола")
+                st.download_button("Скачать протокол DOCX",export_doc(r),"meeting.docx",use_container_width=True)
+                st.download_button("Скачать задачи CSV",export_csv(r),"tasks.csv",use_container_width=True)
+                st.download_button("Скачать результат JSON",json.dumps(item,ensure_ascii=False,indent=2),"result.json",use_container_width=True)
     else:
         st.markdown('<div class="mf-empty"><div style="font-size:36px">✧</div><h3>Ваша встреча — в одном месте</h3><p>Добавьте запись или текст выше. Здесь появятся решения, задачи и готовый протокол.</p></div>',unsafe_allow_html=True)
 
