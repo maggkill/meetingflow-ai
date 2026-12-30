@@ -52,9 +52,13 @@ def show_phase(slot, progress, label, mode):
     import math
     percent, _ = label
     width = 600 * percent / 100
-    def wave(phase):
-        return " ".join(("M" if x==0 else "L")+f"{x},{24+10*math.sin(x/22+phase):.2f}" for x in range(0,801,2))
-    slot.markdown(f'''<div style="margin:12px 0"><div style="text-align:right;color:#7157d9;font-size:13px;font-weight:600">{percent}%</div><svg viewBox="0 0 600 48" width="100%" aria-label="Прогресс {percent}%"><defs><clipPath id="mf-fill"><rect width="{width}" height="48"/></clipPath></defs><rect y="21" width="600" height="6" rx="3" fill="#e7e2f5"/><rect y="21" width="{width}" height="6" rx="3" fill="#7157d9"/><g clip-path="url(#mf-fill)"><g class="mf-helix"><path d="{wave(0)}" fill="none" stroke="#9276df" stroke-width="2" opacity=".8"/><path d="{wave(math.pi/2)}" fill="none" stroke="#b6a3ee" stroke-width="2" opacity=".8"/></g></g></svg></div>''',unsafe_allow_html=True)
+    def wave(phase, time):
+        return " ".join(("M" if j==0 else "L")+f"{width*j/160:.2f},{24+10*math.sin(math.pi*j/160)**0.7*math.sin(width*j/160/22+phase+time):.2f}" for j in range(161))
+    paths = []
+    for phase,color in ((0,"#9276df"),(math.pi/2,"#b6a3ee")):
+        frames = ";".join(wave(phase,2*math.pi*k/24) for k in range(25))
+        paths.append(f'<path d="{wave(phase,0)}" fill="none" stroke="{color}" stroke-width="2" opacity=".85"><animate attributeName="d" values="{frames}" dur="2s" repeatCount="indefinite"/></path>')
+    slot.markdown(f'''<div style="margin:12px 0"><div style="text-align:right;color:#7157d9;font-size:13px;font-weight:600">{percent}%</div><svg viewBox="0 0 600 48" width="100%" aria-label="Прогресс {percent}%"><rect y="21" width="600" height="6" rx="3" fill="#e7e2f5"/><rect y="21" width="{width}" height="6" rx="3" fill="#7157d9"/>{"".join(paths)}<circle cx="{width}" cy="24" r="3" fill="#7157d9"/></svg></div>''',unsafe_allow_html=True)
 
 if "history" not in st.session_state:
     st.session_state.history = []
