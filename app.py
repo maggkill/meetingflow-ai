@@ -48,20 +48,11 @@ h1,h2,h3 {letter-spacing: -0.035em;}
 @media(prefers-reduced-motion:reduce){.mf-phase *{animation:none!important}}
 </style><div class="mf-hero"><div class="mf-kicker">MEETING INTELLIGENCE / AI WORKSPACE</div><h1>MeetingFlow AI</h1><p>Меньше рутины. Больше ясности после каждой встречи.</p></div>""",unsafe_allow_html=True)
 
-def show_phase(slot, progress, label):
-    percent, title = label
-    visuals = {
-        20: ("wave", "Whisper", "Преобразуем звуковую дорожку в текст", '<div class="mf-wave">' + '<i></i>'*12 + '</div>'),
-        32: ("scan", "Подготовка текста", "Удаляем лишние пробелы и проверяем объём данных", '<div class="mf-paper"><b></b><b></b><b></b><b></b><em></em></div>'),
-        40: ("network", "Языковая модель", "Извлекаем решения, поручения, ответственных и сроки", '<svg viewBox="0 0 160 70" width="160" height="70"><g stroke="#b6a5ed" stroke-width="2"><path d="M20 15 L80 35 L140 15 M20 55 L80 35 L140 55 M80 35 V8 M80 35 V62" fill="none"/></g><g fill="#8b70df" class="mf-nodes"><circle cx="20" cy="15" r="6"/><circle cx="20" cy="55" r="6"/><circle cx="80" cy="8" r="5"/><circle cx="80" cy="35" r="10"/><circle cx="80" cy="62" r="5"/><circle cx="140" cy="15" r="6"/><circle cx="140" cy="55" r="6"/></g></svg>'),
-        70: ("verify", "Повторный запрос к ИИ", "Сопоставляем черновик с исходной расшифровкой", '<div class="mf-checks"><span>✓</span><span>✓</span><span>✓</span></div>'),
-        88: ("validate", "Программная валидация", "Проверяем структуру, цитаты и обязательные поля", '<div class="mf-checks"><span>✓</span><span>✓</span><span>✓</span></div>'),
-        95: ("output", "Формирование результата", "Выбираем маршрут и сохраняем протокол в истории", '<div class="mf-output"><b></b><b></b><b></b></div>'),
-        5: ("scan", "Подготовка файла", "Читаем входные данные", '<div class="mf-paper"><b></b><b></b><b></b><em></em></div>')
-    }
-    kind, heading, detail, graphic = visuals[percent]
-    slot.markdown(f'<div class="mf-phase"><div class="mf-phase-visual">{graphic}</div><div><div class="mf-kicker">В ПРОЦЕССЕ · {heading}</div><strong>{title}</strong><p>{detail}</p></div></div>',unsafe_allow_html=True)
-    progress.progress(percent,text=title)
+def show_phase(slot, progress, label, mode):
+    percent, _ = label
+    graphic = '<div class="mf-wave">' + '<i></i>'*12 + '</div>' if mode=="Аудиозапись" else '<div class="mf-paper"><b></b><b></b><b></b><b></b><em></em></div>'
+    slot.markdown(f'<div class="mf-phase" style="justify-content:center;padding:12px;min-height:96px">{graphic}</div>',unsafe_allow_html=True)
+    progress.progress(percent,text=f"{percent}%")
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -154,8 +145,8 @@ with left:
         uploaded=st.file_uploader("Аудиофайл",type=["mp3","wav","m4a","ogg","flac","webm","mp4"])
     if st.button("Обработать встречу",type="primary",disabled=not key):
         animation=st.empty()
-        progress=st.progress(5,text="Подготовка входных данных")
-        notify=lambda label: show_phase(animation,progress,label)
+        progress=st.progress(5,text="5%")
+        notify=lambda label: show_phase(animation,progress,label,mode)
         notify((5,"Читаем входные данные"))
         stages=[]
         phase="Подготовка входа"
@@ -176,8 +167,7 @@ with left:
                     raise ValueError("Недопустимый размер файла")
                 phase="Whisper: распознавание аудио"
                 notify((20,"Whisper распознаёт аудио"))
-                with st.spinner("Whisper распознаёт речь"):
-                    raw=client.audio.transcriptions.create(file=(uploaded.name,uploaded.getvalue()),model="whisper-large-v3-turbo").text
+                raw=client.audio.transcriptions.create(file=(uploaded.name,uploaded.getvalue()),model="whisper-large-v3-turbo").text
                 stages.append("Распознавание речи")
             notify((32,"Нормализуем и проверяем текст"))
             raw=" ".join(raw.split())
@@ -187,8 +177,7 @@ with left:
                 route="Уточнение входа"
             else:
                 phase="LLM: анализ и проверка"
-                with st.spinner("Анализ и независимая проверка черновика"):
-                    r=analyze(client,raw,notify)
+                r=analyze(client,raw,notify)
                 stages.extend(["ИИ-анализ","ИИ-проверка","Валидация структуры"])
                 missing=False
                 for t in r["tasks"]:
@@ -202,7 +191,7 @@ with left:
             stages.append("Выбор маршрута")
             st.session_state.history.insert(0,{"result":r,"route":route,"stages":stages,"time":datetime.datetime.now().isoformat(timespec="seconds"),"transcript":raw})
             animation.empty()
-            progress.progress(100,text="Обработка завершена")
+            progress.progress(100,text="100%")
         except Exception as e:
             animation.empty()
             progress.empty()
